@@ -71,7 +71,7 @@ export default function PokemonCard({
 
       <div className="pokemon-card__types">
         {pokemon.types.map((type) => (
-          <TypeBadge key={type.id} name={type.name} size="sm" />
+          <TypeBadge key={type} name={type} size="sm" />
         ))}
       </div>
 
@@ -79,7 +79,7 @@ export default function PokemonCard({
         {STATS.map((stat) => (
           <div key={stat.key}>
             <dt>{stat.label}</dt>
-            <dd>{pokemon.stats[stat.key]}</dd>
+            <dd>{pokemon[stat.key]}</dd>
           </div>
         ))}
       </dl>

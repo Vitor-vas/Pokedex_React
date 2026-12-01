@@ -54,7 +54,7 @@ export default function CompareModal({ pokemons, onClose }) {
                   <h3>{p.name}</h3>
                   <div>
                     {p.types.map((t) => (
-                      <TypeBadge key={t.id} name={t.name} size="sm" />
+                      <TypeBadge key={t} name={t} size="sm" />
                     ))}
                   </div>
                 </div>
@@ -64,12 +64,12 @@ export default function CompareModal({ pokemons, onClose }) {
             <ul className="compare-modal__rows">
               {STATS.map((stat) => (
                 <li key={stat.key}>
-                  <span className={winner(a.stats[stat.key], b.stats[stat.key])}>
-                    {a.stats[stat.key]}
+                  <span className={winner(a[stat.key], b[stat.key])}>
+                    {a[stat.key]}
                   </span>
                   <em>{stat.label}</em>
-                  <span className={winner(b.stats[stat.key], a.stats[stat.key])}>
-                    {b.stats[stat.key]}
+                  <span className={winner(b[stat.key], a[stat.key])}>
+                    {b[stat.key]}
                   </span>
                 </li>
               ))}

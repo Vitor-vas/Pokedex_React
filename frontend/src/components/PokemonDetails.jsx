@@ -23,6 +23,8 @@ export default function PokemonDetails({
   onNext,
   onToggleFavorite,
   onToggleCompare,
+  onEdit,
+  onDelete,
 }) {
   return (
     <aside className={`details ${isOpen ? "is-open" : ""}`}>
@@ -65,11 +67,11 @@ export default function PokemonDetails({
 
             <div
               className="details__hero"
-              style={{ "--type-color": TYPE_COLORS[pokemon.types[0].name] }}
+              style={{ "--type-color": TYPE_COLORS[pokemon.types[0]] }}
             >
               <div className="details__types">
                 {pokemon.types.map((type) => (
-                  <TypeBadge key={type.id} name={type.name} />
+                  <TypeBadge key={type} name={type} />
                 ))}
               </div>
 
@@ -95,7 +97,7 @@ export default function PokemonDetails({
             <div className="details__stats">
               <h3>Base Stats</h3>
               {STATS.map((stat) => (
-                <StatBar key={stat.key} label={stat.label} value={pokemon.stats[stat.key]} />
+                <StatBar key={stat.key} label={stat.label} value={pokemon[stat.key]} />
               ))}
               <p className="details__total">Total: {getTotalStats(pokemon)}</p>
             </div>
@@ -111,6 +113,15 @@ export default function PokemonDetails({
                   ))}
                 </ul>
               )}
+            </div>
+
+            <div className="details__actions">
+              <button type="button" className="btn" onClick={() => onEdit(pokemon)}>
+                Editar
+              </button>
+              <button type="button" className="btn btn--danger" onClick={() => onDelete(pokemon)}>
+                Excluir
+              </button>
             </div>
 
             <button

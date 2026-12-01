@@ -29,11 +29,11 @@ export const getArtworkUrl = (id) =>
 
 // Soma de todos os atributos base.
 export const getTotalStats = (pokemon) =>
-  Object.values(pokemon.stats).reduce((sum, value) => sum + value, 0);
+  STATS.reduce((sum, stat) => sum + pokemon[stat.key], 0);
 
 // Valor usado na ordenação (texto para "name", número para os demais).
 export const getSortValue = (pokemon, sortBy) => {
   if (sortBy === "id") return pokemon.id;
   if (sortBy === "name") return pokemon.name.toLowerCase();
-  return pokemon.stats[sortBy];
+  return pokemon[sortBy];
 };

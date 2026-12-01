@@ -126,6 +126,22 @@
   color: var(--text-soft);
 }
 
+.details__actions {
+  display: flex;
+  gap: 8px;
+}
+.details__actions .btn {
+  flex: 1;
+}
+.btn--danger {
+  border-color: var(--frame-dark);
+  background: var(--frame);
+  color: #fff;
+}
+.btn--danger:hover:not(:disabled) {
+  background: var(--frame-dark);
+}
+
 @media (max-width: 900px) {
   .details {
     display: none;

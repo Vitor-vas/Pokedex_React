@@ -1,81 +1,117 @@
 import { useEffect, useMemo, useState } from "react";
-// MotionConfig: define configurações globais do Motion para todos os filhos.
 import { MotionConfig } from "motion/react";
 
-import data from "./data/pokedex-data.json";
 import useLocalStorage from "./hooks/useLocalStorage";
 import { getSortValue } from "./utils/pokemon";
+import {
+  createPokemon,
+  deletePokemon,
+  getPokemons,
+  getTrainers,
+  getTypes,
+  updatePokemon,
+} from "./services/api";
 
 import Header from "./components/Header";
 import SearchBar from "./components/SearchBar";
 import Filters from "./components/Filters";
 import PokemonList from "./components/PokemonList";
 import PokemonDetails from "./components/PokemonDetails";
+import PokemonForm from "./components/PokemonForm";
 import TrainersView from "./components/TrainersView";
 import CompareTray from "./components/CompareTray";
 import CompareModal from "./components/CompareModal";
 import "./style/App.css";
 
-// Dados lidos uma única vez, fora do componente (não mudam entre renderizações).
-const { pokemon: allPokemon, trainers, types } = data;
-// Só os tipos que realmente aparecem em algum Pokémon (descarta "Typeless", por exemplo).
-const availableTypes = types.filter((type) =>
-  allPokemon.some((p) => p.types.some((t) => t.id === type.id))
-);
-
 export default function App() {
-  // ---------- Estados ----------
-  const [view, setView] = useState("pokedex"); // "pokedex" | "trainers"
+  const [pokemon, setPokemon] = useState([]);
+  const [trainers, setTrainers] = useState([]);
+  const [types, setTypes] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+
+  const [view, setView] = useState("pokedex");
   const [search, setSearch] = useState("");
   const [selectedType, setSelectedType] = useState("all");
   const [sortBy, setSortBy] = useState("id");
   const [sortOrder, setSortOrder] = useState("asc");
   const [favoritesOnly, setFavoritesOnly] = useState(false);
-  const [selectedId, setSelectedId] = useState(1);
-  const [detailsOpen, setDetailsOpen] = useState(false); // usado só no layout mobile
+  const [selectedId, setSelectedId] = useState(null);
+  const [detailsOpen, setDetailsOpen] = useState(false);
   const [compareIds, setCompareIds] = useState([]);
   const [showCompare, setShowCompare] = useState(false);
-  // Estados persistidos no localStorage (sobrevivem ao recarregar a página).
+
+  const [formOpen, setFormOpen] = useState(false);
+  const [editing, setEditing] = useState(null);
+  const [saving, setSaving] = useState(false);
+  const [formError, setFormError] = useState("");
+
   const [favorites, setFavorites] = useLocalStorage("pokedex-favorites", []);
   const [theme, setTheme] = useLocalStorage("pokedex-theme", "light");
 
-  // Aplica o tema no <html> para o CSS trocar as variáveis de cor.
   useEffect(() => {
     document.documentElement.dataset.theme = theme;
   }, [theme]);
 
-  // ---------- Estado derivado: lista filtrada e ordenada ----------
-  // useMemo só recalcula quando uma dependência muda (evita refazer o filtro à toa).
+  useEffect(() => {
+    async function loadData() {
+      try {
+        const [pokemonsData, typesData, trainersData] = await Promise.all([
+          getPokemons(),
+          getTypes(),
+          getTrainers(),
+        ]);
+
+        const sorted = [...pokemonsData].sort((a, b) => a.id - b.id);
+        setPokemon(sorted);
+        setTypes(typesData);
+        setTrainers(trainersData);
+        setSelectedId((current) => current ?? sorted[0]?.id ?? null);
+      } catch (err) {
+        setError(err.message);
+      } finally {
+        setLoading(false);
+      }
+    }
+
+    loadData();
+  }, []);
+
+  const availableTypes = useMemo(
+    () => types.filter((type) => pokemon.some((item) => item.types.includes(type.name))),
+    [pokemon, types]
+  );
+
   const visiblePokemon = useMemo(() => {
     const query = search.trim().toLowerCase().replace("#", "");
     const isNumeric = /^\d+$/.test(query);
 
-    const filtered = allPokemon.filter((p) => {
+    const filtered = pokemon.filter((item) => {
       const matchesSearch =
         query === "" ||
         (isNumeric
-          ? String(p.id).startsWith(String(Number(query)))
-          : p.name.toLowerCase().includes(query));
+          ? String(item.id).startsWith(String(Number(query)))
+          : item.name.toLowerCase().includes(query));
       const matchesType =
-        selectedType === "all" || p.types.some((t) => t.name === selectedType);
-      const matchesFavorite = !favoritesOnly || favorites.includes(p.id);
+        selectedType === "all" || item.types.includes(selectedType);
+      const matchesFavorite = !favoritesOnly || favorites.includes(item.id);
       return matchesSearch && matchesType && matchesFavorite;
     });
 
-    // sort() altera o array, por isso ordenamos a cópia gerada pelo filter().
     return filtered.sort((x, y) => {
       const vx = getSortValue(x, sortBy);
       const vy = getSortValue(y, sortBy);
       const result = typeof vx === "string" ? vx.localeCompare(vy) : vx - vy;
       return sortOrder === "asc" ? result : -result;
     });
-  }, [search, selectedType, favoritesOnly, favorites, sortBy, sortOrder]);
+  }, [pokemon, search, selectedType, favoritesOnly, favorites, sortBy, sortOrder]);
 
-  const selectedPokemon = allPokemon.find((p) => p.id === selectedId);
-  const owners = trainers.filter((t) => t.pokemonIds.includes(selectedId));
-  const comparePokemon = compareIds.map((id) => allPokemon.find((p) => p.id === id));
+  const selectedPokemon = pokemon.find((item) => item.id === selectedId);
+  const owners = trainers.filter((trainer) => trainer.pokemonIds.includes(selectedId));
+  const comparePokemon = compareIds
+    .map((id) => pokemon.find((item) => item.id === id))
+    .filter(Boolean);
 
-  // ---------- Eventos ----------
   const handleSelect = (id) => {
     setSelectedId(id);
     setDetailsOpen(true);
@@ -86,7 +122,6 @@ export default function App() {
       current.includes(id) ? current.filter((f) => f !== id) : [...current, id]
     );
 
-  // Mantém no máximo 2 Pokémon: ao adicionar um terceiro, o mais antigo sai.
   const handleToggleCompare = (id) =>
     setCompareIds((current) => {
       if (current.includes(id)) return current.filter((c) => c !== id);
@@ -94,14 +129,14 @@ export default function App() {
     });
 
   const handleRandom = () => {
+    if (visiblePokemon.length === 0) return;
     const random = visiblePokemon[Math.floor(Math.random() * visiblePokemon.length)];
     handleSelect(random.id);
   };
 
-  // Navega para o anterior/próximo dentro da lista atualmente exibida (circular).
   const handleStep = (offset) => {
     if (visiblePokemon.length === 0) return;
-    const index = visiblePokemon.findIndex((p) => p.id === selectedId);
+    const index = visiblePokemon.findIndex((item) => item.id === selectedId);
     const next = (index + offset + visiblePokemon.length) % visiblePokemon.length;
     setSelectedId(visiblePokemon[index === -1 ? 0 : next].id);
   };
@@ -112,16 +147,78 @@ export default function App() {
     setFavoritesOnly(false);
   };
 
-  // Vem da tela de treinadores: abre o Pokémon na Pokédex (limpando filtros que o escondam).
   const handleSelectFromTrainer = (id) => {
     handleClearFilters();
     setView("pokedex");
     handleSelect(id);
   };
 
+  const handleOpenCreate = () => {
+    setEditing(null);
+    setFormError("");
+    setFormOpen(true);
+  };
+
+  const handleOpenEdit = (item) => {
+    setEditing(item);
+    setFormError("");
+    setFormOpen(true);
+  };
+
+  const handleCloseForm = () => {
+    if (saving) return;
+    setFormOpen(false);
+    setEditing(null);
+  };
+
+  const handleSave = async (form) => {
+    setSaving(true);
+    setFormError("");
+
+    try {
+      if (editing) {
+        const saved = await updatePokemon(editing.id, form);
+        setPokemon((current) =>
+          current.map((item) => (item.id === saved.id ? saved : item))
+        );
+        setSelectedId(saved.id);
+      } else {
+        const saved = await createPokemon(form);
+        setPokemon((current) =>
+          [...current, saved].sort((a, b) => a.id - b.id)
+        );
+        setSelectedId(saved.id);
+      }
+
+      setFormOpen(false);
+      setEditing(null);
+      setDetailsOpen(true);
+    } catch (err) {
+      setFormError(err.message);
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleDelete = async (item) => {
+    if (!window.confirm(`Excluir ${item.name}?`)) return;
+
+    try {
+      await deletePokemon(item.id);
+      const remaining = pokemon.filter((current) => current.id !== item.id);
+
+      setPokemon(remaining);
+      setCompareIds((current) => current.filter((id) => id !== item.id));
+      setSelectedId((current) =>
+        current === item.id ? remaining[0]?.id ?? null : current
+      );
+      setDetailsOpen(false);
+    } catch (err) {
+      setError(err.message);
+    }
+  };
+
   return (
-    // reducedMotion="user": respeita a configuração "reduzir movimento" do sistema
-    // operacional (acessibilidade), desligando animações de movimento automaticamente.
     <MotionConfig reducedMotion="user">
       <div className="app">
         <div className="app__frame">
@@ -130,13 +227,17 @@ export default function App() {
               view={view}
               onChangeView={setView}
               shownCount={visiblePokemon.length}
-              totalCount={allPokemon.length}
+              totalCount={pokemon.length}
               favoritesCount={favorites.length}
               theme={theme}
               onToggleTheme={() => setTheme(theme === "dark" ? "light" : "dark")}
             />
 
-            {view === "pokedex" ? (
+            {error && <p className="app__error">{error}</p>}
+
+            {loading ? (
+              <p className="app__loading">Carregando dados da API...</p>
+            ) : view === "pokedex" ? (
               <main className="layout">
                 <section className="panel panel--list">
                   <SearchBar value={search} onChange={setSearch} />
@@ -147,11 +248,14 @@ export default function App() {
                     sortBy={sortBy}
                     onChangeSort={setSortBy}
                     sortOrder={sortOrder}
-                    onToggleOrder={() => setSortOrder(sortOrder === "asc" ? "desc" : "asc")}
+                    onToggleOrder={() =>
+                      setSortOrder(sortOrder === "asc" ? "desc" : "asc")
+                    }
                     favoritesOnly={favoritesOnly}
                     onToggleFavoritesOnly={() => setFavoritesOnly(!favoritesOnly)}
                     onRandom={handleRandom}
                     canRandom={visiblePokemon.length > 0}
+                    onCreate={handleOpenCreate}
                   />
                   <div className="panel__scroll">
                     <PokemonList
@@ -176,12 +280,14 @@ export default function App() {
                   onNext={() => handleStep(1)}
                   onToggleFavorite={handleToggleFavorite}
                   onToggleCompare={handleToggleCompare}
+                  onEdit={handleOpenEdit}
+                  onDelete={handleDelete}
                 />
               </main>
             ) : (
               <TrainersView
                 trainers={trainers}
-                pokemon={allPokemon}
+                pokemon={pokemon}
                 onSelectPokemon={handleSelectFromTrainer}
               />
             )}
@@ -197,6 +303,16 @@ export default function App() {
         <CompareModal
           pokemons={showCompare ? comparePokemon : []}
           onClose={() => setShowCompare(false)}
+        />
+        <PokemonForm
+          key={`${formOpen}-${editing?.id ?? "new"}`}
+          open={formOpen}
+          pokemon={editing}
+          types={types}
+          saving={saving}
+          error={formError}
+          onClose={handleCloseForm}
+          onSubmit={handleSave}
         />
       </div>
     </MotionConfig>

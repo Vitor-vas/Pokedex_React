@@ -15,6 +15,7 @@ export default function Filters({
   onToggleFavoritesOnly,
   onRandom,
   canRandom,
+  onCreate,
 }) {
   return (
     <div className="filters">
@@ -75,6 +76,10 @@ export default function Filters({
           disabled={!canRandom}
         >
           🎲 Aleatório
+        </button>
+
+        <button type="button" className="btn btn--small is-active" onClick={onCreate}>
+          + Novo Pokémon
         </button>
       </div>
     </div>

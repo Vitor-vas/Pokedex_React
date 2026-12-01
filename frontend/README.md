@@ -7,8 +7,9 @@ O visual segue o estilo clássico de Pokédex: moldura vermelha, painéis em ton
 
 - 🐾 Lista com os 151 Pokémon (ID, nome, tipos, HP, Atk, Def, Sp.Atk, Sp.Def e Speed em cada card)
 - 🔎 Pesquisa por **nome** ou **ID** em tempo real
-- 🧬 Filtro por tipo (botões gerados a partir do `pokedex-data.json`)
+- 🧬 Filtro por tipo (tipos carregados da API)
 - 📄 Painel de detalhes com barras de atributos animadas, total e treinadores que possuem o Pokémon
+- ➕ Cadastro, ✏️ edição e 🗑️ exclusão de Pokémon pela API
 - 🧑‍🚀 Tela de **Treinadores** (nome, insígnias e time; clicar em um Pokémon abre ele na Pokédex)
 - ⚠️ Tratamento de "nenhum Pokémon encontrado"
 - ⭐ Favoritos (salvos no `localStorage`)
@@ -20,6 +21,8 @@ O visual segue o estilo clássico de Pokédex: moldura vermelha, painéis em ton
 
 ## ▶️ Como executar
 
+O backend Spring Boot precisa estar rodando em `http://localhost:8080`.
+
 ```bash
 npm install
 npm run dev
@@ -27,7 +30,7 @@ npm run dev
 
 Abra no navegador: **http://localhost:5173**
 
-> Requer Node.js 20.19+ ou 22.12+.
+> Requer Node.js 20.19+ ou 22.12+. Para usar outra URL de API, defina `VITE_API_URL`.
 
 ## 📦 Dependências adicionais
 
@@ -35,7 +38,7 @@ Abra no navegador: **http://localhost:5173**
 
 ## 📁 Dados
 
-Os dados ficam em `src/data/pokedex-data.json` (Pokémon, tipos e treinadores) e são importados diretamente pelo `App.jsx`.
+Os dados são carregados da API Spring Boot em `http://localhost:8080` (ou da URL definida em `VITE_API_URL`). O antigo `src/data/pokedex-data.json` não é mais utilizado pela aplicação.
 
 ## 🖼️ Imagens (fonte externa)
 
@@ -45,7 +48,7 @@ As imagens dos Pokémon vêm do repositório público de sprites da **PokéAPI**
 - Cards: `sprites/pokemon/{id}.png`
 - Detalhes e comparação: `sprites/pokemon/other/official-artwork/{id}.png`
 
-Os dados da aplicação continuam vindo apenas do `pokedex-data.json`. Sem internet, tudo funciona, apenas sem as imagens.
+Os dados da aplicação vêm da API Spring Boot. Sem internet, as imagens não carregam.
 
 ## 🧩 Organização do projeto
 
@@ -56,6 +59,7 @@ src/
 │   ├── Header.jsx         # título, abas, contadores e tema
 │   ├── SearchBar.jsx      # campo de pesquisa
 │   ├── Filters.jsx        # tipo, ordenação, favoritos e aleatório
+│   ├── PokemonForm.jsx    # formulário de cadastro e edição
 │   ├── PokemonList.jsx    # grade de cards (+ estado vazio)
 │   ├── PokemonCard.jsx    # card de um Pokémon
 │   ├── PokemonDetails.jsx # painel de detalhes
@@ -67,6 +71,7 @@ src/
 │   └── EmptyState.jsx     # mensagem de "nada encontrado"
 ├── data/pokedex-data.json
 ├── hooks/useLocalStorage.js
+├── services/api.js         # chamadas à API Spring Boot
 ├── style/                 # um CSS por componente + index.css (tema) e App.css (layout)
 ├── utils/                 # typeColors.js e pokemon.js (funções auxiliares)
 ├── App.jsx                # estados, filtros e composição dos componentes

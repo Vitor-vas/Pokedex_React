@@ -1,0 +1,40 @@
+### Lista todos
+GET http://localhost:8080/api/pokemons
+
+### Busca por ID
+GET http://localhost:8080/api/pokemons/25
+
+### Filtros opcionais
+GET http://localhost:8080/api/pokemons?type=Fire
+###
+GET http://localhost:8080/api/pokemons?name=char
+
+### Cadastra (sem id: a API gera o próximo)
+POST http://localhost:8080/api/pokemons
+Content-Type: application/json
+
+{
+  "name": "Testemon",
+  "hp": 50, "attack": 50, "defense": 50,
+  "specialAttack": 50, "specialDefense": 50, "speed": 50,
+  "types": ["Normal"]
+}
+
+### Atualiza (troque 152 pelo id criado acima)
+PUT http://localhost:8080/api/pokemons/152
+Content-Type: application/json
+
+{
+  "name": "Testemon Editado",
+  "hp": 60, "attack": 60, "defense": 60,
+  "specialAttack": 60, "specialDefense": 60, "speed": 60,
+  "types": ["Normal", "Flying"]
+}
+
+### Remove
+DELETE http://localhost:8080/api/pokemons/152
+
+### Tipos e treinadores
+GET http://localhost:8080/api/types
+###
+GET http://localhost:8080/api/trainers
